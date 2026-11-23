@@ -49,7 +49,7 @@
     <div class="side-foot">
       <div id="clock" class="clock"></div>
       <div id="dateNow" class="date-now"></div>
-      <div class="app-ver">الإصدار 2.1 — مع المزامنة</div>
+      <div class="app-ver">الإصدار 2.3 — مع المزامنة</div>
     </div>
   </aside>
   <div class="overlay" id="overlay"></div>
@@ -60,7 +60,7 @@
       <button class="icon-btn menu-btn" id="menuBtn" aria-label="القائمة">☰</button>
       <h1 id="viewTitle">لوحة التحكم</h1>
       <div class="top-actions">
-        <input type="search" id="globalSearch" placeholder="🔍 بحث في المهام...">
+        <input type="search" id="globalSearch" placeholder="🔍 بحث في المهام..." autocomplete="off" name="agenda-task-search">
         <button class="icon-btn" id="syncBtn" title="المزامنة">☁️</button>
         <button class="icon-btn" id="bellBtn" title="التنبيهات">🔔<i id="bellDot"></i></button>
         <button class="btn primary" id="addTaskBtn">＋ مهمة جديدة</button>
@@ -187,14 +187,14 @@
       <div class="settings-grid">
         <div class="panel full" id="syncPanel">
           <h3>🔗 ربط الجوال والكمبيوتر (مزامنة تلقائية)</h3>
-          <p class="hint">الإصدار 2.1</p>
+          <p class="hint">الإصدار 2.3</p>
           <p class="hint">بعد الربط، أي مهمة تضيفها أو تعدّلها على أي جهاز تظهر على الجهاز الآخر خلال ثوانٍ. البيانات تُحفظ في جدول Google خاص بحسابك أنت فقط، ويستمر التطبيق بالعمل بدون إنترنت ويرفع التعديلات عند عودة الاتصال.</p>
           <div class="sync-status" id="syncStatus"></div>
           <div class="sync-grid">
             <div class="sync-box">
               <h4>الجهاز الأول (الكمبيوتر)</h4>
-              <label class="field-row col"><span>رابط خادم المزامنة (Web App URL)</span><input type="url" id="syUrl" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"></label>
-              <label class="field-row col"><span>الرمز السري</span><span class="pw"><input type="password" id="syKey" dir="ltr" autocomplete="off"><button type="button" class="icon-btn small" id="syShowKey" title="إظهار">👁️</button></span></label>
+              <label class="field-row col"><span>رابط خادم المزامنة (Web App URL)</span><input type="text" id="syUrl" dir="ltr" autocomplete="off" name="agenda-sync-server" data-lpignore="true" placeholder="https://script.google.com/macros/s/.../exec"></label>
+              <label class="field-row col"><span>الرمز السري</span><span class="pw"><input type="text" id="syKey" class="masked" dir="ltr" autocomplete="off" name="agenda-sync-code" data-lpignore="true" spellcheck="false"><button type="button" class="icon-btn small" id="syShowKey" title="إظهار">👁️</button></span></label>
             </div>
             <div class="sync-box">
               <h4>الجهاز الثاني (الجوال)</h4>

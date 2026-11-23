@@ -416,7 +416,9 @@ function fillFilterSelects() {
   fillSelect($('#fStatus'), S.statuses, 'كل الحالات');
   fillSelect($('#fAwaiting'), S.awaiting, 'بانتظار إجراء من (الكل)');
 }
+const looksAutofilled = s => /^https?:\/\//i.test(s) || (sync.key && s === sync.key);
 function renderList() {
+  if (looksAutofilled($('#globalSearch').value.trim())) $('#globalSearch').value = '';
   const v = currentView, q = $('#globalSearch').value.trim();
   const base = {today: isToday, upcoming: isUpcoming, overdue: isOverdue, awaiting: isAwaiting, completed: isDone, all: () => true}[v];
   let list = state.tasks.filter(base);
@@ -441,6 +443,12 @@ function renderList() {
     all: `🔍 ${list.length} نتيجة${q ? ' لـ «' + q + '»' : ''}`
   };
   $('#listIntro').textContent = intros[v];
+  if (q && v !== 'all') {
+    const b = document.createElement('div'); b.className = 'search-note';
+    b.innerHTML = `🔍 البحث مفعّل: «${esc(q)}» — تظهر فقط المهام المطابقة <button class="btn small" id="clearSearch">✕ مسح البحث</button>`;
+    $('#listIntro').appendChild(b);
+    $('#clearSearch').onclick = () => { $('#globalSearch').value = ''; renderList(); };
+  }
   const box = $('#taskList');
   if (!list.length) { box.innerHTML = `<div class="empty" style="grid-column:1/-1"><span class="e-ico">${v === 'overdue' ? '🎉' : '🗒️'}</span>لا توجد مهام في هذه القائمة</div>`; return; }
   box.innerHTML = list.map((t, i) => taskCard(t, i)).join('');
@@ -1161,7 +1169,7 @@ function bind() {
     catch (e) { $('#syCode').value = code; $('#syCode').select(); toast('انسخ الرمز الظاهر في الخانة', 'ok'); }
   };
   $('#syOff').onclick = () => confirmBox('إلغاء الربط', 'سيتوقف هذا الجهاز عن المزامنة، وتبقى بياناته محفوظة عليه.', [{text: 'تراجع'}, {text: 'إلغاء الربط', cls: 'danger', fn: () => { sync.enabled = false; sync.key = ''; sync.dirty = false; saveSync(); setSyncStatus('off'); renderSettings(); toast('تم إلغاء الربط'); }}]);
-  $('#syShowKey').onclick = () => { const i = $('#syKey'); i.type = i.type === 'password' ? 'text' : 'password'; };
+  $('#syShowKey').onclick = () => $('#syKey').classList.toggle('masked');
   $('#syCopyCode').onclick = async () => {
     let code = '';
     try { code = await (await fetch('google-apps-script/Code.gs', {cache: 'no-store'})).text(); } catch (e) {}
@@ -1192,6 +1200,10 @@ function init() {
   initSnap();
   if (!state.seeded) { state.tasks = state.tasks.length ? state.tasks : demoTasks(); state.seeded = true; save(); setTimeout(() => toast('👋 تم تحميل بيانات تجريبية للاستعراض — يمكنك مسحها من الإعدادات'), 2200); }
   bind(); fillFilterSelects(); tick(); setInterval(tick, 15000);
+  $('#globalSearch').value = '';
+  // متصفح Chrome قد يملأ خانة البحث تلقائيًا بعد التحميل — نفحصها عدة مرات
+  [600, 1500, 3000, 6000].forEach(ms => setTimeout(() => { if (looksAutofilled($('#globalSearch').value.trim())) { $('#globalSearch').value = ''; render(); } }, ms));
+  $('#globalSearch').addEventListener('change', () => { if (looksAutofilled($('#globalSearch').value.trim())) { $('#globalSearch').value = ''; render(); } });
   let lastDay = today();
   setInterval(() => { checkReminders(); if (today() !== lastDay) { lastDay = today(); render(); } }, 30000);
   go('dashboard');
