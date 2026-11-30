@@ -1,5 +1,5 @@
 /* Service Worker - يجعل التطبيق يعمل بدون إنترنت على الهاتف والكمبيوتر */
-const CACHE = 'albalagh-agenda-v4';
+const CACHE = 'albalagh-agenda-v6';
 const FILES = ['./', './index.html', './css/style.css', './js/app.js', './manifest.json', './fonts/fonts.css',
   ...Array.from({length: 10}, (_, i) => `./fonts/tajawal-${i + 1}.woff2`),
   './lib/chart.umd.min.js', './lib/xlsx.full.min.js', './assets/logo.png', './assets/icon-192.png', './assets/icon-512.png'];

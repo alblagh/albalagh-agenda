@@ -116,6 +116,11 @@ function applyRemote(remote) {
   state.tasks = m.tasks.map(t => notified[t.id] ? Object.assign({}, t, {notified: notified[t.id]}) : t);
   state.deleted = m.deleted;
   if (remote.settings && (remote.settings.updatedAt || '') > (state.settings.updatedAt || '')) applyRemoteSettings(remote.settings);
+  /* إذا عند هذا الجهاز شي مو موجود بالسحابة (أو أحدث منها) نرفعه فورًا حتى يتطابق الجهازان */
+  const keyOf = arr => (arr || []).map(t => t.id + '|' + (t.updatedAt || '')).sort().join(',');
+  const localSet = (state.settings.updatedAt || '') > ((remote.settings && remote.settings.updatedAt) || '');
+  if (keyOf(state.tasks) !== keyOf(remote.tasks) || Object.keys(state.deleted).length !== Object.keys(remote.deleted || {}).length || localSet) sync.dirty = true;
+  sync.cloudCount = (remote.tasks || []).length;
   initSnap(); persist();
   if (before !== JSON.stringify([state.tasks, sharedSettings(state.settings)])) { fillFilterSelects(); render(); }
 }
@@ -153,7 +158,7 @@ function setSyncStatus(st) {
   const map = {
     off: ['☁️', 'غير مربوط — اضغط للربط بين الجوال والكمبيوتر', 'المزامنة غير مفعلة على هذا الجهاز'],
     syncing: ['🔄', 'جارٍ المزامنة...', '🔄 جارٍ المزامنة...'],
-    ok: ['✅', 'تمت المزامنة ' + t, '✅ مربوط — آخر مزامنة الساعة ' + t],
+    ok: ['✅', 'تمت المزامنة ' + t, '✅ مربوط — آخر مزامنة الساعة ' + t + ' — المهام على هذا الجهاز: ' + state.tasks.length + (sync.cloudCount != null ? ' / في السحابة: ' + sync.cloudCount : '')],
     error: ['⚠️', sync.lastError, '⚠️ ' + sync.lastError],
     offline: ['📴', 'لا يوجد إنترنت — سيتم الرفع تلقائيًا عند الاتصال', '📴 بدون إنترنت — التعديلات محفوظة على الجهاز وسترفع عند الاتصال']
   };
@@ -1161,7 +1166,7 @@ function bind() {
   // الربط والمزامنة
   $('#syncBtn').onclick = () => { if (sync.enabled) { doSync(); toast(sync.lastError ? sync.lastError : 'جارٍ المزامنة...'); } else { go('settings'); setTimeout(() => $('#syncPanel').scrollIntoView({behavior: 'smooth'}), 400); } };
   $('#syConnect').onclick = connectSync;
-  $('#syNow').onclick = () => { if (!sync.enabled) return toast('اربط الجهاز أولًا', 'err'); doSync(); };
+  $('#syNow').onclick = () => { if (!sync.enabled) return toast('اربط الجهاز أولًا', 'err'); sync.dirty = true; saveSync(); doSync(); };
   $('#syCopy').onclick = async () => {
     if (!sync.enabled) return toast('اربط هذا الجهاز أولًا', 'err');
     const code = encodeLink(sync.url, sync.key);
@@ -1198,7 +1203,10 @@ function tick() {
 function init() {
   chartSetup();
   initSnap();
-  if (!state.seeded) { state.tasks = state.tasks.length ? state.tasks : demoTasks(); state.seeded = true; save(); setTimeout(() => toast('👋 تم تحميل بيانات تجريبية للاستعراض — يمكنك مسحها من الإعدادات'), 2200); }
+  // لا تُحمَّل بيانات تجريبية تلقائيًا: لو انمسح تخزين الجهاز (مثل سفاري بالآيفون) كانت تختلط بالمهام الحقيقية عند الربط
+  if (!state.seeded) { state.seeded = true; persist(); }
+  // نطلب من المتصفح ألا يمسح بيانات التطبيق تلقائيًا
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   bind(); fillFilterSelects(); tick(); setInterval(tick, 15000);
   $('#globalSearch').value = '';
   // متصفح Chrome قد يملأ خانة البحث تلقائيًا بعد التحميل — نفحصها عدة مرات
