@@ -1166,7 +1166,24 @@ function bind() {
   // الربط والمزامنة
   $('#syncBtn').onclick = () => { if (sync.enabled) { doSync(); toast(sync.lastError ? sync.lastError : 'جارٍ المزامنة...'); } else { go('settings'); setTimeout(() => $('#syncPanel').scrollIntoView({behavior: 'smooth'}), 400); } };
   $('#syConnect').onclick = connectSync;
-  $('#syNow').onclick = () => { if (!sync.enabled) return toast('اربط الجهاز أولًا', 'err'); sync.dirty = true; saveSync(); doSync(); };
+  /* يحذف المهام التجريبية (بنفس عناوينها) من هذا الجهاز، والحذف ينتقل للسحابة وكل الأجهزة */
+  $('#syCleanDemo').onclick = async () => {
+    if (sync.enabled) await doSync();
+    const titles = new Set(demoTasks().map(t => t.title.trim()));
+    const hit = state.tasks.filter(t => titles.has(String(t.title || '').trim()));
+    if (!hit.length) return toast('لا توجد مهام تجريبية على هذا الجهاز ✔', 'ok');
+    confirmBox('🧹 حذف المهام التجريبية', `تم العثور على ${hit.length} مهمة تجريبية (من أصل ${state.tasks.length}). سيتم حذفها من هذا الجهاز ومن السحابة والجوال، وتبقى مهامك الحقيقية (${state.tasks.length - hit.length} مهمة) كما هي.`, [
+      {text: 'تراجع'},
+      {text: '🧹 حذف', cls: 'danger', fn: () => {
+        const ids = new Set(hit.map(t => t.id));
+        state.tasks = state.tasks.filter(t => !ids.has(t.id));
+        save(); fillFilterSelects(); render();
+        if (sync.enabled) { sync.dirty = true; saveSync(); doSync(); }
+        toast(`تم حذف ${hit.length} مهمة تجريبية ✔`, 'ok');
+      }}
+    ]);
+  };
+  $('#syNow').onclick =() => { if (!sync.enabled) return toast('اربط الجهاز أولًا', 'err'); sync.dirty = true; saveSync(); doSync(); };
   $('#syCopy').onclick = async () => {
     if (!sync.enabled) return toast('اربط هذا الجهاز أولًا', 'err');
     const code = encodeLink(sync.url, sync.key);
